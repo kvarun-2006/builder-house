@@ -18,13 +18,28 @@ interface WaitlistEntry {
 }
 
 export default function AdminPage() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState(false);
   const [entries, setEntries] = useState<WaitlistEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterOccupation, setFilterOccupation] = useState("");
   const [filterInterest, setFilterInterest] = useState("");
 
+  function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (password === "builderhouse2026") {
+      setAuthenticated(true);
+      setPasswordError(false);
+    } else {
+      setPasswordError(true);
+    }
+  }
+
   useEffect(() => {
+    if (!authenticated) return;
+
     async function fetchEntries() {
       const { data } = await getSupabase()
         .from("waitlist")
@@ -36,7 +51,7 @@ export default function AdminPage() {
     }
 
     fetchEntries();
-  }, []);
+  }, [authenticated]);
 
   const filtered = useMemo(() => {
     return entries.filter((entry) => {
@@ -91,6 +106,37 @@ export default function AdminPage() {
     a.download = `waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-6">
+        <form
+          onSubmit={handleLogin}
+          className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 w-full max-w-sm"
+        >
+          <h1 className="text-xl font-bold text-gray-900 text-center mb-6">
+            Admin Access
+          </h1>
+          <input
+            type="password"
+            placeholder="Enter password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100 outline-none text-sm text-gray-900"
+          />
+          {passwordError && (
+            <p className="mt-2 text-sm text-red-500">Wrong password</p>
+          )}
+          <button
+            type="submit"
+            className="mt-4 w-full bg-cyan-500 hover:bg-cyan-600 text-white font-medium py-3 rounded-full transition-colors"
+          >
+            Enter
+          </button>
+        </form>
+      </div>
+    );
   }
 
   if (loading) {
